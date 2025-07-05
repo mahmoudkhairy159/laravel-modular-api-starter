@@ -1,0 +1,163 @@
+<?php
+
+namespace Modules\Core\App\Repositories;
+
+use App\Traits\UploadFileTrait;
+use Modules\Core\App\Models\City;
+use Modules\Core\App\Models\CoreConfig;
+use Prettus\Repository\Eloquent\BaseRepository;
+
+class CoreConfigRepository extends BaseRepository
+{
+    use UploadFileTrait;
+
+    public function model()
+    {
+        return CoreConfig::class;
+    }
+
+    public function getConfigs()
+    {
+
+        $configs = $this->getConfigsArray();
+        $databaseConfigs = $this->model->all();
+
+        foreach ($databaseConfigs as $config) {
+            if (array_key_exists($config->key, $configs)) {
+                if ($config->type == CoreConfig::TYPE_FILE) {
+                    $configs[$config->key]['value'] = $config->url;
+                } elseif ($config->type == CoreConfig::TYPE_BOOLEAN) {
+                    $configs[$config->key]['value'] = (bool) $config->value;
+                } elseif ($config->type == CoreConfig::TYPE_NUMBER) {
+                    $configs[$config->key]['value'] = (float) $config->value;
+                } else {
+                    $configs[$config->key]['value'] = $config->value;
+                }
+            }
+        }
+        return $configs;
+    }
+
+    public function updateConfigs($requestConfigs)
+    {
+
+        $configs = $this->getConfigsArray();
+
+        foreach ($requestConfigs as $key => $requestConfig) {
+            if (array_key_exists($key, $configs)) {
+                $config = $configs[$key];
+                $data = [
+                    'key' => $key,
+                    'section' => $config['section'],
+                    'type' => $config['type'],
+                    'display_name' => $config['display_name'],
+
+                ];
+                // dd($config, $requestConfig);
+                if ($config['type'] == 'file') {
+                    $data['value'] =   $this->uploadFile($requestConfig, CoreConfig::FILES_DIRECTORY);
+                } else {
+                    $data['value'] = $requestConfig;
+                }
+                $this->model->updateOrCreate(['key' => $key], $data);
+            }
+        }
+
+        return true;
+    }
+
+
+
+    private function getConfigsArray()
+    {
+        return config('core_config');
+    }
+
+
+    public function getAllConfigs()
+    {
+
+        $allowedSections = [
+            CoreConfig::SECTION_TYPE_GENERAL,
+            CoreConfig::SECTION_TYPE_CONTACTS,
+            CoreConfig::SECTION_TYPE_MOBILE,
+        ];
+
+        return $this->getConfigsBySections($allowedSections);
+    }
+
+    public function getWebConfigs()
+    {
+
+        $allowedSections = [
+            CoreConfig::SECTION_TYPE_GENERAL,
+            CoreConfig::SECTION_TYPE_CONTACTS
+        ];
+
+        return $this->getConfigsBySections($allowedSections);
+    }
+
+    public function getMobileConfigs()
+    {
+
+        $allowedSections = [
+            CoreConfig::SECTION_TYPE_CONTACTS,
+            CoreConfig::SECTION_TYPE_MOBILE
+        ];
+
+        return $this->getConfigsBySections($allowedSections);
+    }
+    public function getConfigsBySections($allowedSections)
+    {
+
+
+        $configs = $this->getConfigsArray();
+        $databaseConfigs = $this->model->whereIn('section', $allowedSections)->get();
+
+        foreach ($databaseConfigs as $config) {
+            if (array_key_exists($config->key, $configs)) {
+                if ($config->type == CoreConfig::TYPE_FILE) {
+                    $configs[$config->key]['value'] = $config->url;
+                } elseif ($config->type == CoreConfig::TYPE_BOOLEAN) {
+                    $configs[$config->key]['value'] = (bool) $config->value;
+                } elseif ($config->type == CoreConfig::TYPE_NUMBER) {
+                    $configs[$config->key]['value'] = (float) $config->value;
+                } else {
+                    $configs[$config->key]['value'] = $config->value;
+                }
+            }
+        }
+        $configs =  array_filter($configs, function ($config) use ($allowedSections) {
+            return in_array($config['section'], $allowedSections);
+        });
+        $configs = array_map(function ($config) {
+            unset($config['validation']);
+            unset($config['section']);
+            unset($config['key']);
+            return $config;
+        }, $configs);
+
+        return $configs;
+    }
+
+
+    public function getTermsConfigs()
+    {
+
+        $allowedSections = [
+            CoreConfig::SECTION_TYPE_TERMS,
+        ];
+
+        $configs = $this->getConfigsBySections($allowedSections);
+
+        $locale = app()->getLocale();
+
+        $privacy_policy_key  = 'privacy_policy_' . $locale;
+        $terms_of_services_key  = 'terms_of_services_' . $locale;
+
+        return [
+            'privacy_policy' => $configs[$privacy_policy_key]['value'],
+            'terms_of_services' => $configs[$terms_of_services_key]['value'],
+        ];
+    }
+}

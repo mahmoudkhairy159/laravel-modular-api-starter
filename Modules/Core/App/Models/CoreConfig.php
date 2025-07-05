@@ -1,0 +1,40 @@
+<?php
+
+namespace Modules\Core\App\Models;
+
+use App\Traits\UploadFileTrait;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+
+class CoreConfig extends Model
+{
+    use HasFactory, UploadFileTrait;
+
+
+
+    const TYPE_FILE = 'file';
+    const TYPE_STRING = 'string';
+    const TYPE_BOOLEAN = 'boolean';
+    const TYPE_NUMBER = 'number';
+
+    protected $fillable = [
+        'type',
+        'display_name',
+        'value',
+        'key',
+        'section'
+    ];
+
+    const SECTION_TYPE_GENERAL = 'general';
+    const SECTION_TYPE_CONTACTS = 'contacts';
+    const SECTION_TYPE_MOBILE = 'mobile';
+    const SECTION_TYPE_CREDENTIALS = 'credentials';
+    const SECTION_TYPE_TERMS = 'terms';
+
+    const FILES_DIRECTORY = 'configs';
+    protected $appends = ['url'];
+    protected function getUrlAttribute()
+    {
+        return $this->value ? $this->getFileAttribute($this->value) : null;
+    }
+}

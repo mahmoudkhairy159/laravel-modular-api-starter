@@ -1,0 +1,9 @@
+{
+    "Admin": true,
+    "Area": true,
+    "User": true,
+    "ContactMessage": true,
+    "Core": true,
+    "FAQs": true,
+    "UserNotification": true
+}

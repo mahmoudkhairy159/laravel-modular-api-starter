@@ -53,3 +53,7 @@ For user login, see the [validation rules](Modules/User/App/Http/Requests/Api/Au
 3. Inspect the [topic controller](Modules/FAQs/App/Http/Controllers/Api/FaqTopicController.php) to see how the current locale selects the cache key.
 
 Run `php artisan route:list --path=api` to inspect the installed routes. For background jobs, change the queue connection to `database` and start `php artisan queue:work` in a separate terminal. Configure Firebase credentials outside version control before testing push delivery.
+
+## Frontend assets
+
+Use Node.js 24 for frontend work. Run `npm ci` and `npm run build` from the repository root. Each module has a separate lockfile. To build a module on its own, run the same two commands from its directory under `Modules/`.

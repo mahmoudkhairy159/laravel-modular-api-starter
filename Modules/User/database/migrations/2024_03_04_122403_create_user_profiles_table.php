@@ -31,12 +31,6 @@ return new class extends Migration {
 
             // Indexing
             $table->index(['user_id']);
-            Schema::table('quiz_attempts', function (Blueprint $table) {
-                $table->foreign('user_id')->references('id')->on('users')->onDelete('cascade');
-            });
-            Schema::table('thoughts', function (Blueprint $table) {
-                $table->foreign('user_id')->references('id')->on('users')->onDelete('cascade');
-            });
         });
     }
 

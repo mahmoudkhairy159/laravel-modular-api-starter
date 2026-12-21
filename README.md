@@ -6,6 +6,10 @@
 
 Build a Laravel API with separate user and administrator routes. Seven modules handle accounts, permissions, location data, contact messages, FAQs, notifications and shared services. The FAQ module is a useful starting point for tracing a request from its route to a cached, localized response.
 
+## Choose an API
+
+Public FAQ reads belong under `/api/user/v1`. Management operations live under `/api/admin/v1` and require an administrator session. Start with the public topic list to check routing and seed data before troubleshooting a token.
+
 ## Run locally
 
 Use PHP 8.2–8.4 with PDO MySQL, Composer 2 and an empty MySQL database. In a fresh checkout, run the following commands.
@@ -13,7 +17,7 @@ Use PHP 8.2–8.4 with PDO MySQL, Composer 2 and an empty MySQL database. In a f
 ```sh
 git clone https://github.com/mahmoudkhairy159/laravel-modular-api-starter.git
 cd laravel-modular-api-starter
-php -r "copy('.env.example', '.env');"
+php -r "if (!file_exists('.env')) { copy('.env.example', '.env'); }"
 ```
 
 Set the database connection in `.env`. For a local API session, set `SESSION_DRIVER=file`, `CACHE_STORE=file` and `QUEUE_CONNECTION=sync`. Keep the generated application key and JWT secret private.
@@ -53,6 +57,23 @@ For user login, see the [validation rules](Modules/User/App/Http/Requests/Api/Au
 3. Inspect the [topic controller](Modules/FAQs/App/Http/Controllers/Api/FaqTopicController.php) to see how the current locale selects the cache key.
 
 Run `php artisan route:list --path=api` to inspect the installed routes. For background jobs, change the queue connection to `database` and start `php artisan queue:work` in a separate terminal. Configure Firebase credentials outside version control before testing push delivery.
+
+## Verify the authentication boundary
+
+Run the [FAQ access test](tests/Feature/FaqAccessTest.php) and compare it with an unauthenticated request to the running application.
+
+```sh
+php artisan test --filter=FaqAccessTest
+curl -i -H "Accept: application/json" http://127.0.0.1:8000/api/admin/v1/faq-topics
+```
+
+Both checks expect HTTP 401. The [test configuration](phpunit.xml) selects in-memory SQLite, so enable PDO SQLite for the test runner. Use a separate test environment and keep production credentials out of local tests.
+
+| Symptom | First check |
+| --- | --- |
+| FAQ route returns 404 | Confirm the FAQs module is enabled and inspect `php artisan route:list --path=faq`. |
+| Public topics are empty | Check the selected database, seed data and request locale. |
+| Administrator request returns 401 | Check the token type and expiry. A customer token cannot authorize an administrator request. |
 
 ## Frontend assets
 
